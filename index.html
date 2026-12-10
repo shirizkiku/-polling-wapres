@@ -5,60 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Siapa Wapres Pilihanmu? — Hasil Polling</title>
 <style>
-  /* ============ PENGATURAN WARNA & UKURAN ============ */
+  @font-face{font-family:"Montserrat";font-weight:600;src:url("montserrat-latin-600-normal.woff2") format("woff2")}
+  @font-face{font-family:"Montserrat";font-weight:700;src:url("montserrat-latin-700-normal.woff2") format("woff2")}
+  @font-face{font-family:"Montserrat";font-weight:800;src:url("montserrat-latin-800-normal.woff2") format("woff2")}
+
+  /* ============ PENGATURAN WARNA ============ */
   :root{
-    --bg:#F2F2F2;
-    --ink:#0D0D0D;
+    --ink:#0A0A0A;
     --teal:#00B2B2;
     --red:#E8254F;
-    --track:#FFFFFF;
     --muted:#555;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
-  body{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif;color:var(--ink)}
+  html,body{width:100%;height:100%;overflow:hidden;background:#EDEDED}
+  body{font-family:"Montserrat",Arial,sans-serif;color:var(--ink)}
 
-  /* Panggung tetap 1920x1080, diskalakan agar pas di layar */
   #wrap{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
   #stage{
-    position:relative;
-    width:1920px;height:1080px;
-    background:var(--bg);
-    padding:72px 120px 0 120px;
+    position:relative;width:1920px;height:1080px;overflow:hidden;
+    /* Latar: pakai bg.jpg kalau ada di repo; kalau tidak, gradasi "kain satin" di bawahnya */
+    background:
+      url("bg.jpg") center/cover no-repeat,
+      linear-gradient(118deg, transparent 0 18%, rgba(255,255,255,.75) 24%, transparent 31%),
+      linear-gradient(128deg, transparent 0 46%, rgba(255,255,255,.65) 53%, transparent 60%),
+      linear-gradient(140deg, transparent 0 68%, rgba(255,255,255,.7) 76%, transparent 84%),
+      linear-gradient(60deg, rgba(0,0,0,.05) 0 10%, transparent 30%, rgba(0,0,0,.04) 62%, transparent 80%),
+      radial-gradient(120% 90% at 30% 20%, #FAFAFA 0%, #EFEFEF 55%, #E6E6E6 100%);
   }
 
-  .label{display:flex;align-items:center;gap:14px;
-    font-weight:700;font-size:28px;letter-spacing:.5px;color:var(--red);text-transform:uppercase}
-  .label::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--red)}
+  .label{position:absolute;left:249px;top:94px;display:flex;align-items:center;gap:16px;
+    font-weight:700;font-size:31px;color:var(--red);text-transform:uppercase}
+  .label::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--red)}
 
-  h1{margin-top:18px;line-height:1}
-  h1 .l1{display:block;font-size:100px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
-  h1 .l2{display:inline-block;margin-top:12px;padding:8px 24px 12px;
-    font-size:100px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
-    color:#fff;background:var(--teal);border-radius:14px}
+  h1{position:absolute;left:249px;top:151px;display:flex;align-items:center;gap:24px;
+    font-weight:800;font-size:91px;line-height:1;text-transform:uppercase;letter-spacing:0;white-space:nowrap}
+  h1 .l2{color:#fff;background:var(--teal);border-radius:12px;padding:6px 6px 8px 10px}
 
-  #list{margin-top:44px;display:flex;flex-direction:column;gap:32px}
+  #list{position:absolute;left:312px;top:354px;width:1300px}
+  .row{position:absolute;left:0;width:100%;height:208px;transition:top .8s cubic-bezier(.22,.8,.24,1)}
 
-  .row{display:grid;grid-template-columns:300px 1fr;align-items:end;column-gap:36px;padding-left:0}
-  .photo{width:176px;height:212px;object-fit:cover;object-position:top center;justify-self:end;background:#fff}
-  .info{display:flex;flex-direction:column;gap:12px;padding-bottom:0}
-  .name{font-size:36px;font-weight:700}
-  .track{position:relative;height:128px;border-radius:64px;background:var(--track);width:100%}
-  .fill{position:absolute;left:0;top:0;bottom:0;border-radius:64px;
-    width:0;transition:width 1.2s cubic-bezier(.22,.8,.24,1)}
+  .avatar{position:absolute;left:0;top:0;width:208px;height:208px;border-radius:50%;overflow:hidden;
+    box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  .avatar img{position:absolute;left:50%;top:0;width:262px;transform:translateX(-50%)}
+  /* corak terang di dalam lingkaran */
+  .avatar::before{content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(100deg, transparent 0 14%, rgba(255,255,255,.45) 14% 20%, transparent 20%),
+      linear-gradient(225deg, transparent 0 70%, rgba(255,255,255,.35) 70% 82%, transparent 82%)}
+
+  .num{position:absolute;left:252px;top:2px;width:72px;text-align:center;
+    font-weight:800;font-size:112px;line-height:1;letter-spacing:-4px}
+  .name{position:absolute;left:334px;top:24px;font-weight:600;font-size:47px;letter-spacing:-.5px;line-height:1.2;white-space:nowrap}
+
+  .track{position:absolute;left:221px;top:104px;width:1075px;height:80px;border-radius:40px;background:#fff;
+    box-shadow:0 5px 10px rgba(0,0,0,.28)}
+  .fill{position:absolute;left:6px;top:6px;bottom:6px;width:0;border-radius:34px;
+    transition:width 1.2s cubic-bezier(.22,.8,.24,1)}
   .pct{position:absolute;top:50%;transform:translateY(-50%);
-    font-size:88px;font-weight:700;line-height:1;white-space:nowrap;
+    font-weight:800;font-size:58px;line-height:1;white-space:nowrap;
     transition:left 1.2s cubic-bezier(.22,.8,.24,1)}
 
-  .note{position:absolute;left:120px;bottom:44px;font-size:24px;color:var(--muted)}
-  .status{position:absolute;right:120px;bottom:44px;font-size:20px;color:#aaa}
+  .note{position:absolute;left:249px;bottom:76px;font-family:Arial,"Liberation Sans",sans-serif;font-size:26px;color:var(--muted)}
+  .status{position:absolute;right:120px;bottom:76px;font-size:20px;color:#aaa;font-family:Arial,sans-serif}
   .status.err{color:var(--red)}
 
   /* Tombol operator — di luar panggung, tidak ikut ter-download */
-  #toolbar{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:10;
-    font-family:inherit}
-  #toolbar button{border:0;border-radius:10px;padding:12px 18px;font:700 15px/1 inherit;
-    font-family:inherit;cursor:pointer;background:#0D0D0D;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  #toolbar{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:10}
+  #toolbar button{border:0;border-radius:10px;padding:12px 18px;font:700 15px/1 Arial,sans-serif;
+    cursor:pointer;background:#0A0A0A;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   #toolbar button:hover{background:#00B2B2}
   #toolbar button:disabled{opacity:.6;cursor:wait}
   body.clean #toolbar{display:none}
@@ -80,18 +94,14 @@
    PENGATURAN — cukup ubah bagian ini
    ===================================================================== */
 const CONFIG = {
-  // ID Google Sheet: bagian di antara /d/ dan /edit pada link Sheet.
-  // Bisa juga diisi lewat URL: index.html?sheet=ID_SHEET
+  // ID Google Sheet (bagian di antara /d/ dan /edit). Bisa juga lewat URL: ?sheet=ID
   SHEET_ID: "",
-
-  TAB_KANDIDAT: "Kandidat", // nama tab berisi: nama | suara | foto | warna
-  TAB_INFO: "Info",         // nama tab berisi: kunci | nilai   (opsional)
-
-  REFRESH_DETIK: 20,        // seberapa sering data ditarik ulang
-  TAMPILKAN_STATUS: false,  // true = tampilkan jam update terakhir di pojok kanan bawah
+  TAB_KANDIDAT: "Kandidat", // kolom: nama | suara | foto | warna
+  TAB_INFO: "Info",         // kolom: kunci | nilai   (opsional)
+  REFRESH_DETIK: 20,
+  URUT_TERBANYAK: false,    // false = urutan & nomor tetap sesuai baris di Sheet (nomor urut kandidat)
+  TAMPILKAN_STATUS: false,
 };
-
-/* Data contoh, dipakai bila SHEET_ID kosong atau Sheet gagal dibaca */
 const DEMO = {
   kandidat: [
     { nama: "Amran Sulaiman", suara: 70, foto: "amran.png",   warna: "#00B2B2" },
@@ -105,15 +115,14 @@ const params = new URLSearchParams(location.search);
 const SHEET_ID = params.get("sheet") || CONFIG.SHEET_ID;
 const SHOW_STATUS = params.has("status") || CONFIG.TAMPILKAN_STATUS;
 const FALLBACK_COLORS = ["#00B2B2", "#E8254F", "#F5A623", "#4A6CF7", "#7B61FF"];
+const ROW_GAP = 278; // jarak vertikal antar kandidat (px)
 
-/* ---------- skala panggung ---------- */
 function fit(){
   const s = Math.min(innerWidth / 1920, innerHeight / 1080);
   document.getElementById("wrap").style.transform = `translate(-50%,-50%) scale(${s})`;
 }
 addEventListener("resize", fit); fit();
 
-/* ---------- parser CSV sederhana (mendukung tanda kutip) ---------- */
 function parseCSV(text){
   const rows = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++){
@@ -134,7 +143,6 @@ function toObjects(rows){
   const head = rows[0].map(h => h.trim().toLowerCase());
   return rows.slice(1).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
 }
-
 async function fetchTab(tab){
   const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1`
             + `&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
@@ -145,7 +153,6 @@ async function fetchTab(tab){
   return toObjects(parseCSV(txt));
 }
 
-/* ---------- hitung persen (dibulatkan, total selalu 100) ---------- */
 function percents(values){
   const total = values.reduce((a, b) => a + b, 0);
   if (!total) return values.map(() => 0);
@@ -158,54 +165,66 @@ function percents(values){
 }
 // terima "1.234", "1,234", "70%", "70,5" → angka
 const num = v => parseFloat(String(v).replace(/[^\d.,-]/g, "").replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")) || 0;
-const photoSrc = f => !f ? "" : /^https?:\/\//.test(f) ? f : "foto/" + f;
+const photoSrc = f => !f ? "" : f;
 
 /* ---------- render ---------- */
 const list = document.getElementById("list");
-const shown = new Map(); // persen yang sedang tampil, untuk animasi hitung
+const rows = new Map(); // nama → {el, shown}
+
+function makeRow(){
+  const el = document.createElement("div");
+  el.className = "row";
+  el.innerHTML = `<div class="avatar"><img alt=""></div><div class="num"></div><div class="name"></div>
+    <div class="track"><div class="fill"></div><div class="pct">0%</div></div>`;
+  list.appendChild(el);
+  return { el, shown: 0, want: null };
+}
 
 function render(data){
-  const k = data.kandidat.filter(x => x.nama);
-  const pct = percents(k.map(x => num(x.suara)));
+  let k = data.kandidat.filter(x => x.nama).map((x, i) => ({ ...x, i, v: num(x.suara) }));
+  const pct = percents(k.map(x => x.v));
+  k.forEach((x, j) => x.p = pct[j]);
+  if (CONFIG.URUT_TERBANYAK) k = [...k].sort((a, b) => b.v - a.v || a.i - b.i);
 
-  // bangun ulang baris hanya bila jumlah/nama kandidat berubah
-  const sig = k.map(x => x.nama).join("|");
-  if (list.dataset.sig !== sig){
-    list.dataset.sig = sig; list.innerHTML = ""; shown.clear();
-    k.forEach((x, i) => {
-      const row = document.createElement("div");
-      row.className = "row";
-      row.innerHTML = `<img class="photo" alt=""><div class="info"><div class="name"></div>
-        <div class="track"><div class="fill"></div><div class="pct">0%</div></div></div>`;
-      list.appendChild(row);
-    });
-  }
+  // hapus kandidat yang sudah tidak ada
+  const names = new Set(k.map(x => x.nama));
+  for (const [n, r] of rows) if (!names.has(n)){ r.el.remove(); rows.delete(n); }
 
-  [...list.children].forEach((row, i) => {
-    const x = k[i], p = pct[i];
-    const color = x.warna || FALLBACK_COLORS[i % FALLBACK_COLORS.length];
-    const img = row.querySelector(".photo");
-    const src = photoSrc(x.foto);
-    if (img.dataset.want !== src){
-      img.dataset.want = src;
-      // coba foto/nama.png dulu; kalau tidak ada, coba nama.png di folder utama
-      img.onerror = () => { const alt = src.replace(/^foto\//, ""); if (img.getAttribute("src") !== alt) img.setAttribute("src", alt); };
+  k.forEach((x, rank) => {
+    let r = rows.get(x.nama);
+    const isNew = !r;
+    if (isNew){ r = makeRow(); rows.set(x.nama, r); }
+    const el = r.el, color = x.warna || FALLBACK_COLORS[x.i % FALLBACK_COLORS.length];
+    if (isNew){ el.style.transition = "none"; el.style.top = rank * ROW_GAP + "px"; el.offsetHeight; el.style.transition = ""; }
+    el.style.top = rank * ROW_GAP + "px";
+
+    const img = el.querySelector(".avatar img"), src = photoSrc(x.foto);
+    if (r.want !== src){
+      r.want = src;
+      // coba nama.png di folder utama dulu; kalau tidak ada, coba foto/nama.png
+      img.onerror = () => { const alt = "foto/" + src; if (!/^https?:/.test(src) && img.getAttribute("src") !== alt) img.setAttribute("src", alt); };
       src ? img.setAttribute("src", src) : img.removeAttribute("src");
     }
     img.style.visibility = src ? "visible" : "hidden";
-    row.querySelector(".name").textContent = x.nama;
+    el.querySelector(".avatar").style.background = color;
+    el.querySelector(".num").textContent = x.nomor || (x.i + 1); // nomor urut tetap: kolom "nomor" kalau ada, kalau tidak urutan baris
+    el.querySelector(".name").textContent = x.nama;
 
-    const fill = row.querySelector(".fill"), label = row.querySelector(".pct");
-    fill.style.background = color; label.style.color = color;
-    const w = Math.max(p, p > 0 ? 6 : 0); // sisakan ujung bulat bila persen sangat kecil
+    const fill = el.querySelector(".fill"), label = el.querySelector(".pct");
+    fill.style.background = color;
+    const p = x.p;
+    // lebar isi bar: 0–100% dari bagian dalam track (track 1075px, inset 6px)
+    const inner = 1063, minW = p > 0 ? 68 : 0;
+    const w = Math.max(minW, inner * p / 100);
+    const inside = w >= 200; // persen muat di dalam bar?
     requestAnimationFrame(() => {
-      fill.style.width = w + "%";
-      label.style.left = `calc(${w}% + 24px)`;
+      fill.style.width = w + "px";
+      if (inside){ label.style.color = "#fff"; label.style.left = (6 + w - 18) + "px"; label.style.transform = "translate(-100%,-50%)"; }
+      else { label.style.color = color; label.style.left = (6 + w + 18) + "px"; label.style.transform = "translate(0,-50%)"; }
     });
-    countTo(label, shown.get(i) ?? 0, p); shown.set(i, p);
+    countTo(label, r.shown, p); r.shown = p;
   });
 
-  // teks lain
   const info = data.info || {};
   if (info.label) document.getElementById("label").textContent = info.label;
   if (info.judul1) document.getElementById("judul1").textContent = info.judul1;
@@ -221,54 +240,52 @@ function countTo(el, from, to){
     if (k < 1) requestAnimationFrame(step);
   })(t0);
 }
-
 function autoNote(){
   const d = new Date();
   const tgl = d.toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
   const jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
   return `Data per ${tgl} pukul ${jam} WIB`;
 }
-
 function setStatus(msg, err){
   const s = document.getElementById("status");
-  s.style.display = SHOW_STATUS ? "block" : "none"; // pesan error hanya tampil bila ?status
+  s.style.display = SHOW_STATUS ? "block" : "none"; // pesan hanya tampil bila ?status
   s.textContent = msg; s.classList.toggle("err", !!err);
 }
 
-/* ---------- loop ---------- */
 let hasData = false;
 async function load(){
-  if (!SHEET_ID){ render(DEMO); setStatus("Mode contoh — SHEET_ID belum diisi", SHOW_STATUS); return; }
+  if (!SHEET_ID){ render(DEMO); setStatus("Mode contoh — SHEET_ID belum diisi"); return; }
   try {
     const kandidat = await fetchTab(CONFIG.TAB_KANDIDAT);
     let info = {};
     try {
-      const rows = await fetchTab(CONFIG.TAB_INFO);
-      rows.forEach(r => { const key = (r.kunci || r.key || "").toLowerCase(); if (key) info[key] = r.nilai || r.value || ""; });
-    } catch(e){ /* tab Info opsional */ }
+      (await fetchTab(CONFIG.TAB_INFO)).forEach(r => {
+        const key = (r.kunci || r.key || "").toLowerCase(); if (key) info[key] = r.nilai || r.value || "";
+      });
+    } catch(e){}
     render({ kandidat, info }); hasData = true;
     setStatus("Update " + new Date().toLocaleTimeString("id-ID"));
   } catch(e){
     if (!hasData) render(DEMO);
-    setStatus("Gagal membaca Sheet: " + e.message, true); // data terakhir tetap tampil
+    setStatus("Gagal membaca Sheet: " + e.message, true);
   }
 }
 load();
 setInterval(load, CONFIG.REFRESH_DETIK * 1000);
 
 /* ---------- Download PNG ---------- */
-if (params.has("clean")) document.body.classList.add("clean"); // ?clean = sembunyikan tombol (mis. untuk OBS)
+if (params.has("clean")) document.body.classList.add("clean");
 const btn = document.getElementById("btnPng");
 btn.addEventListener("click", async () => {
   const label = btn.textContent;
   btn.disabled = true;
   try {
     btn.textContent = "Mengambil data terbaru…";
-    await load();                                   // tarik angka terbaru dari Sheet
-    await new Promise(r => setTimeout(r, 1400));    // tunggu animasi bar selesai
+    await load();
+    await document.fonts.ready;
+    await new Promise(r => setTimeout(r, 1400)); // tunggu animasi selesai
     btn.textContent = "Menyimpan PNG…";
-    const stage = document.getElementById("stage");
-    const url = await htmlToImage.toPng(stage, {
+    const url = await htmlToImage.toPng(document.getElementById("stage"), {
       width: 1920, height: 1080, pixelRatio: 1, cacheBust: true,
       filter: n => n.id !== "status",
     });

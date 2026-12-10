@@ -1,15 +1,19 @@
 # Siapa Wapres Pilihanmu? — Layar Hasil Polling
 
-Halaman 1920×1080 yang membaca data dari Google Sheet dan memperbaruinya otomatis tiap 20 detik.
+Halaman 1920×1080 yang membaca data dari Google Sheet, memperbaruinya otomatis tiap 20 detik,
+dan punya tombol **Download PNG** untuk operator.
+
+Semua file sengaja diletakkan sejajar (tanpa subfolder) supaya gampang diupload lewat GitHub:
 
 ```
-polling-wapres/
-├── index.html            ← halaman utama (semua kode ada di sini)
-├── foto/
-│   ├── amran.png
-│   └── sugiono.png
-└── template-sheet.xlsx   ← impor ke Google Sheets
+index.html                         ← halaman utama
+amran.png, sugiono.png             ← foto kandidat (background sudah dihapus)
+montserrat-latin-600/700/800.woff2 ← font
+template-sheet.xlsx                ← impor ke Google Sheets
+bg.jpg                             ← (opsional) gambar latar 1920×1080; kalau tidak ada, dipakai latar bawaan
 ```
+
+Nomor urut kandidat tetap (baris 1 = nomor 1, baris 2 = nomor 2), berapa pun suaranya.
 
 ## 1. Siapkan Google Sheet
 
@@ -25,7 +29,7 @@ polling-wapres/
 |---|---|
 | nama  | nama kandidat |
 | suara | jumlah suara **atau** persen — halaman menghitung persennya sendiri (total selalu 100%) |
-| foto  | nama file di folder `foto/`, atau URL gambar lengkap |
+| foto  | nama file foto di repo (mis. `amran.png`), atau URL gambar lengkap. PNG tanpa background paling bagus |
 | warna | warna bar (hex). Kosongkan = otomatis |
 
 Urutan baris = urutan tampil. Tambah baris = tambah kandidat.
@@ -92,4 +96,4 @@ Kalau mau dipasang langsung sebagai layar di OBS / TikTok Live Studio:
 - Perubahan di Sheet biasanya muncul dalam 20–60 detik. Interval bisa diubah di `REFRESH_DETIK`.
 - Kalau Sheet gagal dibaca (internet putus, akses dicabut), layar **tetap menampilkan data terakhir** — tidak muncul pesan error di layar siaran.
 - Kalau `SHEET_ID` kosong, halaman menampilkan data contoh 70% / 30%.
-- Foto: rasio ideal 5:6 (mis. 500×600 px). Foto saat ini kecil (±180 px), cukup untuk layar ini; ganti dengan versi lebih besar untuk hasil lebih tajam.
+- Foto: PNG transparan (tanpa background), potongan dada ke atas. Warna lingkaran mengikuti kolom `warna`.
