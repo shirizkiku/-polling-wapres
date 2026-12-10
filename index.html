@@ -186,7 +186,12 @@ function render(data){
     const color = x.warna || FALLBACK_COLORS[i % FALLBACK_COLORS.length];
     const img = row.querySelector(".photo");
     const src = photoSrc(x.foto);
-    if (img.getAttribute("src") !== src){ src ? img.setAttribute("src", src) : img.removeAttribute("src"); }
+    if (img.dataset.want !== src){
+      img.dataset.want = src;
+      // coba foto/nama.png dulu; kalau tidak ada, coba nama.png di folder utama
+      img.onerror = () => { const alt = src.replace(/^foto\//, ""); if (img.getAttribute("src") !== alt) img.setAttribute("src", alt); };
+      src ? img.setAttribute("src", src) : img.removeAttribute("src");
+    }
     img.style.visibility = src ? "visible" : "hidden";
     row.querySelector(".name").textContent = x.nama;
 
