@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siapa Wapres Pilihanmu? — Hasil Polling</title>
+<style>
+  /* ============ PENGATURAN WARNA & UKURAN ============ */
+  :root{
+    --bg:#F2F2F2;
+    --ink:#0D0D0D;
+    --teal:#00B2B2;
+    --red:#E8254F;
+    --track:#FFFFFF;
+    --muted:#555;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif;color:var(--ink)}
+
+  /* Panggung tetap 1920x1080, diskalakan agar pas di layar */
+  #wrap{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+  #stage{
+    position:relative;
+    width:1920px;height:1080px;
+    background:var(--bg);
+    padding:72px 120px 0 120px;
+  }
+
+  .label{display:flex;align-items:center;gap:14px;
+    font-weight:700;font-size:28px;letter-spacing:.5px;color:var(--red);text-transform:uppercase}
+  .label::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--red)}
+
+  h1{margin-top:18px;line-height:1}
+  h1 .l1{display:block;font-size:100px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+  h1 .l2{display:inline-block;margin-top:12px;padding:8px 24px 12px;
+    font-size:100px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+    color:#fff;background:var(--teal);border-radius:14px}
+
+  #list{margin-top:44px;display:flex;flex-direction:column;gap:32px}
+
+  .row{display:grid;grid-template-columns:300px 1fr;align-items:end;column-gap:36px;padding-left:0}
+  .photo{width:176px;height:212px;object-fit:cover;object-position:top center;justify-self:end;background:#fff}
+  .info{display:flex;flex-direction:column;gap:12px;padding-bottom:0}
+  .name{font-size:36px;font-weight:700}
+  .track{position:relative;height:128px;border-radius:64px;background:var(--track);width:100%}
+  .fill{position:absolute;left:0;top:0;bottom:0;border-radius:64px;
+    width:0;transition:width 1.2s cubic-bezier(.22,.8,.24,1)}
+  .pct{position:absolute;top:50%;transform:translateY(-50%);
+    font-size:88px;font-weight:700;line-height:1;white-space:nowrap;
+    transition:left 1.2s cubic-bezier(.22,.8,.24,1)}
+
+  .note{position:absolute;left:120px;bottom:44px;font-size:24px;color:var(--muted)}
+  .status{position:absolute;right:120px;bottom:44px;font-size:20px;color:#aaa}
+  .status.err{color:var(--red)}
+
+  /* Tombol operator — di luar panggung, tidak ikut ter-download */
+  #toolbar{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:10;
+    font-family:inherit}
+  #toolbar button{border:0;border-radius:10px;padding:12px 18px;font:700 15px/1 inherit;
+    font-family:inherit;cursor:pointer;background:#0D0D0D;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  #toolbar button:hover{background:#00B2B2}
+  #toolbar button:disabled{opacity:.6;cursor:wait}
+  body.clean #toolbar{display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div class="label" id="label">Hasil Polling</div>
+  <h1><span class="l1" id="judul1">Siapa Wapres</span><span class="l2" id="judul2">Pilihanmu?</span></h1>
+  <div id="list"></div>
+  <div class="note" id="note">Data per …</div>
+  <div class="status" id="status"></div>
+</div></div>
+<div id="toolbar"><button id="btnPng" type="button">⬇ Download PNG</button></div>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+
+<script>
+/* =====================================================================
+   PENGATURAN — cukup ubah bagian ini
+   ===================================================================== */
+const CONFIG = {
+  // ID Google Sheet: bagian di antara /d/ dan /edit pada link Sheet.
+  // Bisa juga diisi lewat URL: index.html?sheet=ID_SHEET
+  SHEET_ID: "",
+
+  TAB_KANDIDAT: "Kandidat", // nama tab berisi: nama | suara | foto | warna
+  TAB_INFO: "Info",         // nama tab berisi: kunci | nilai   (opsional)
+
+  REFRESH_DETIK: 20,        // seberapa sering data ditarik ulang
+  TAMPILKAN_STATUS: false,  // true = tampilkan jam update terakhir di pojok kanan bawah
+};
+
+/* Data contoh, dipakai bila SHEET_ID kosong atau Sheet gagal dibaca */
+const DEMO = {
+  kandidat: [
+    { nama: "Amran Sulaiman", suara: 70, foto: "amran.png",   warna: "#00B2B2" },
+    { nama: "Sugiono",        suara: 30, foto: "sugiono.png", warna: "#E8254F" },
+  ],
+  info: { keterangan: "Data per 11 Desember pukul xxx" },
+};
+/* ===================================================================== */
+
+const params = new URLSearchParams(location.search);
+const SHEET_ID = params.get("sheet") || CONFIG.SHEET_ID;
+const SHOW_STATUS = params.has("status") || CONFIG.TAMPILKAN_STATUS;
+const FALLBACK_COLORS = ["#00B2B2", "#E8254F", "#F5A623", "#4A6CF7", "#7B61FF"];
+
+/* ---------- skala panggung ---------- */
+function fit(){
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.getElementById("wrap").style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener("resize", fit); fit();
+
+/* ---------- parser CSV sederhana (mendukung tanda kutip) ---------- */
+function parseCSV(text){
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ","){ row.push(cell); cell = ""; }
+    else if (c === "\n"){ row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (c !== "\r") cell += c;
+  }
+  if (cell !== "" || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ""));
+}
+function toObjects(rows){
+  if (!rows.length) return [];
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  return rows.slice(1).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
+}
+
+async function fetchTab(tab){
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1`
+            + `&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const txt = await res.text();
+  if (txt.trim().startsWith("<")) throw new Error("Sheet belum dibagikan publik");
+  return toObjects(parseCSV(txt));
+}
+
+/* ---------- hitung persen (dibulatkan, total selalu 100) ---------- */
+function percents(values){
+  const total = values.reduce((a, b) => a + b, 0);
+  if (!total) return values.map(() => 0);
+  const raw = values.map(v => v / total * 100);
+  const base = raw.map(Math.floor);
+  let left = 100 - base.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0])
+     .forEach(([, i]) => { if (left > 0){ base[i]++; left--; } });
+  return base;
+}
+// terima "1.234", "1,234", "70%", "70,5" → angka
+const num = v => parseFloat(String(v).replace(/[^\d.,-]/g, "").replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")) || 0;
+const photoSrc = f => !f ? "" : /^https?:\/\//.test(f) ? f : "foto/" + f;
+
+/* ---------- render ---------- */
+const list = document.getElementById("list");
+const shown = new Map(); // persen yang sedang tampil, untuk animasi hitung
+
+function render(data){
+  const k = data.kandidat.filter(x => x.nama);
+  const pct = percents(k.map(x => num(x.suara)));
+
+  // bangun ulang baris hanya bila jumlah/nama kandidat berubah
+  const sig = k.map(x => x.nama).join("|");
+  if (list.dataset.sig !== sig){
+    list.dataset.sig = sig; list.innerHTML = ""; shown.clear();
+    k.forEach((x, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `<img class="photo" alt=""><div class="info"><div class="name"></div>
+        <div class="track"><div class="fill"></div><div class="pct">0%</div></div></div>`;
+      list.appendChild(row);
+    });
+  }
+
+  [...list.children].forEach((row, i) => {
+    const x = k[i], p = pct[i];
+    const color = x.warna || FALLBACK_COLORS[i % FALLBACK_COLORS.length];
+    const img = row.querySelector(".photo");
+    const src = photoSrc(x.foto);
+    if (img.getAttribute("src") !== src){ src ? img.setAttribute("src", src) : img.removeAttribute("src"); }
+    img.style.visibility = src ? "visible" : "hidden";
+    row.querySelector(".name").textContent = x.nama;
+
+    const fill = row.querySelector(".fill"), label = row.querySelector(".pct");
+    fill.style.background = color; label.style.color = color;
+    const w = Math.max(p, p > 0 ? 6 : 0); // sisakan ujung bulat bila persen sangat kecil
+    requestAnimationFrame(() => {
+      fill.style.width = w + "%";
+      label.style.left = `calc(${w}% + 24px)`;
+    });
+    countTo(label, shown.get(i) ?? 0, p); shown.set(i, p);
+  });
+
+  // teks lain
+  const info = data.info || {};
+  if (info.label) document.getElementById("label").textContent = info.label;
+  if (info.judul1) document.getElementById("judul1").textContent = info.judul1;
+  if (info.judul2) document.getElementById("judul2").textContent = info.judul2;
+  document.getElementById("note").textContent = info.keterangan || autoNote();
+}
+
+function countTo(el, from, to){
+  const t0 = performance.now(), d = 1200;
+  (function step(t){
+    const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e) + "%";
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+function autoNote(){
+  const d = new Date();
+  const tgl = d.toLocaleDateString("id-ID", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
+  const jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
+  return `Data per ${tgl} pukul ${jam} WIB`;
+}
+
+function setStatus(msg, err){
+  const s = document.getElementById("status");
+  s.style.display = SHOW_STATUS ? "block" : "none"; // pesan error hanya tampil bila ?status
+  s.textContent = msg; s.classList.toggle("err", !!err);
+}
+
+/* ---------- loop ---------- */
+let hasData = false;
+async function load(){
+  if (!SHEET_ID){ render(DEMO); setStatus("Mode contoh — SHEET_ID belum diisi", SHOW_STATUS); return; }
+  try {
+    const kandidat = await fetchTab(CONFIG.TAB_KANDIDAT);
+    let info = {};
+    try {
+      const rows = await fetchTab(CONFIG.TAB_INFO);
+      rows.forEach(r => { const key = (r.kunci || r.key || "").toLowerCase(); if (key) info[key] = r.nilai || r.value || ""; });
+    } catch(e){ /* tab Info opsional */ }
+    render({ kandidat, info }); hasData = true;
+    setStatus("Update " + new Date().toLocaleTimeString("id-ID"));
+  } catch(e){
+    if (!hasData) render(DEMO);
+    setStatus("Gagal membaca Sheet: " + e.message, true); // data terakhir tetap tampil
+  }
+}
+load();
+setInterval(load, CONFIG.REFRESH_DETIK * 1000);
+
+/* ---------- Download PNG ---------- */
+if (params.has("clean")) document.body.classList.add("clean"); // ?clean = sembunyikan tombol (mis. untuk OBS)
+const btn = document.getElementById("btnPng");
+btn.addEventListener("click", async () => {
+  const label = btn.textContent;
+  btn.disabled = true;
+  try {
+    btn.textContent = "Mengambil data terbaru…";
+    await load();                                   // tarik angka terbaru dari Sheet
+    await new Promise(r => setTimeout(r, 1400));    // tunggu animasi bar selesai
+    btn.textContent = "Menyimpan PNG…";
+    const stage = document.getElementById("stage");
+    const url = await htmlToImage.toPng(stage, {
+      width: 1920, height: 1080, pixelRatio: 1, cacheBust: true,
+      filter: n => n.id !== "status",
+    });
+    const d = new Date(), z = n => String(n).padStart(2, "0");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `polling-wapres-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.png`;
+    a.click();
+  } catch (e) {
+    alert("Gagal membuat PNG: " + (e.message || e));
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+});
+</script>
+</body>
+</html>
